@@ -12,7 +12,7 @@
 .protected-case .case-body-text { font-size: clamp(18px,1.8vw,20px); line-height: 1.6; max-width: 70ch; }
 .protected-case .case-subheading { font-size: 16px; font-weight: 400; line-height: 1.4; letter-spacing: .03em; color: #a3a3a3; }
 .protected-case .case-content-block, .protected-case .case-image { margin: 32px 0; }
-.protected-case .case-image img { width: 100%; height: auto; display: block; }
+.protected-case .case-image img { width: 100%; height: auto; display: block; border-radius:var(--folio-media-radius,48px); }
 .protected-case .case-subtext { font-size: 13px; line-height: 1.5; color: #8a8a8a; }
 .protected-case figcaption { margin-top: 12px; }
 .protected-case .case-metrics { display: grid; grid-template-columns: repeat(3,1fr); border-block: 1px solid var(--gutter-line); }
@@ -29,6 +29,7 @@
 .case-access button { background: #ededed; color: #161616; }
 #project-access-error { color: #efaaa3; font-size: 14px; }
 @media(max-width:600px) {
+  .protected-case .case-image img { border-radius:var(--folio-media-radius,24px); }
   .protected-case .case-metrics, .protected-case .case-projects { grid-template-columns: 1fr; }
   .protected-case .header-link--center { font-size: 10px; }
 }
