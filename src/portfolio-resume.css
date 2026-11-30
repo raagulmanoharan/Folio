@@ -1,4 +1,4 @@
-.home-about { background:var(--bg); color:var(--fg); padding:64px 32px 80px; border-top:1px solid var(--hairline); display:grid; grid-template-columns:1fr 1.5fr; gap:48px; }
+.home-about { background:var(--bg); color:var(--fg); padding:64px 32px 80px; border-top:1px solid var(--hairline); display:grid; grid-template-columns:minmax(0,1fr); gap:48px; }
 .home-about h2 { margin:0; font-size:clamp(40px,6vw,80px); font-weight:400; line-height:1; letter-spacing:-.045em; }
 .about-copy { max-width:40ch; }
 .about-copy p { margin:0 0 28px; font-size:clamp(22px,2.2vw,28px); line-height:1.4; letter-spacing:-.02em; }
@@ -29,13 +29,13 @@
 .resume-item p,.resume-section>p { margin:0 0 8px; font-size:18px; line-height:1.5; }
 .resume-panel a:focus-visible,.resume-panel button:focus-visible { outline:1px solid #fff; outline-offset:4px; }
 @media(max-width:700px) {
- .home-about { grid-template-columns:1fr; gap:32px; padding-top:48px; }
+ .home-about { gap:32px; padding-top:48px; }
  .resume-heading h2 { font-size:32px; }
  .resume-summary { font-size:18px; }
  .drawer.resume-panel { padding-inline:20px; }
 }
 
-.about-details { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:64px; margin-top:16px; }
+.about-details { display:grid; grid-template-columns:1fr 1fr; gap:64px; margin-top:16px; }
 .about-details h3 { margin:0 0 28px; font-size:18px; line-height:1.4; font-weight:400; color:var(--fg-dim); }
 .about-details ul { list-style:none; margin:0; padding:0; }
 .about-details li + li { margin-top:28px; }
