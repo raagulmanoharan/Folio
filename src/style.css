@@ -519,6 +519,10 @@ main {
   margin: 0;
   width: 100%;
 }
+.portfolio-home .work-shot {
+  border-radius: var(--folio-tile-radius, 24px);
+  overflow: hidden;
+}
 .work-shot img {
   position: absolute;
   inset: 0;
@@ -537,6 +541,11 @@ main {
     position: static;
     height: auto;
     object-fit: contain;
+  }
+}
+@media (max-width: 600px) {
+  .portfolio-home .work-shot {
+    border-radius: var(--folio-tile-radius, 16px);
   }
 }
 
