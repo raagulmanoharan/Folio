@@ -1,13 +1,17 @@
-// Load only the visible demonstration. Posters remain useful without JavaScript,
-// when motion is disabled, and when a browser cannot play a film.
+// A persistent poster remains beneath every film. Each visible scene can play;
+// scrolling never hands a single shared player from one scene to another.
 const videos = [...document.querySelectorAll('video[data-demo]')]
 const toggle = document.querySelector('#motion-toggle')
+const header = document.querySelector('.site-header')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const visible = new Map()
+const minimumVisible = .5
 const failed = new Set()
+const states = new Map(videos.map(video => [video, {
+  stage: video.closest('.jarwiz-video-stage, .film-stage') || video.parentElement,
+  visible: false, wanted: false, pending: false, epoch: 0, frame: 0, retries: 0, blocked: false,
+}]))
 let motionOverride
-let current = null
-let revision = 0
+let scrollFrame = 0
 
 function motionEnabled() {
   return motionOverride ?? (!reduced.matches && !navigator.connection?.saveData)
@@ -19,79 +23,112 @@ function syncMotionLabel() {
   toggle.setAttribute('aria-pressed', String(motionEnabled()))
   toggle.setAttribute('aria-label', motionEnabled() ? 'Pause product animations' : 'Enable product animations')
 }
-function pause(video) {
-  video.pause()
-  video.parentElement.classList.remove('is-playing')
+function cover(video) {
+  const state = states.get(video)
+  state.stage.classList.remove('is-playing')
+  if (state.frame && video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(state.frame)
+  state.frame = 0
 }
-function reveal(video, request) {
+function reveal(video, epoch) {
+  const state = states.get(video)
+  if (state.frame) return
   const ready = () => {
-    if (request === revision && current === video && !video.paused && !video.closest('[hidden]')) {
-      video.parentElement.classList.add('is-playing')
+    state.frame = 0
+    if (state.epoch === epoch && state.wanted && !video.paused && video.readyState >= 2) {
+      state.stage.classList.add('is-playing')
     }
   }
-  if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(ready)
-  else ready()
+  if (video.requestVideoFrameCallback) state.frame = video.requestVideoFrameCallback(ready)
+  else requestAnimationFrame(ready)
+}
+function pause(video) {
+  const state = states.get(video)
+  if (state.wanted || state.pending || !video.paused || state.blocked) state.epoch++
+  state.wanted = false
+  state.pending = false
+  video.pause()
+  cover(video)
 }
 function reconcile() {
-  const candidates = motionEnabled() && !document.hidden && !document.querySelector(".image-dialog[open]")
-    ? videos.filter(video => (visible.get(video) || 0) > .16 && !video.closest('[hidden]') && !failed.has(video))
-    : []
-  candidates.sort((a, b) => (visible.get(b) || 0) - (visible.get(a) || 0))
-  let next = candidates[0] || null
-  // Keep adjacent scenes from repeatedly taking playback from one another
-  // while their visible areas are almost equal during a scroll.
-  if (current && candidates.includes(current) && next && visible.get(current) >= visible.get(next) - .1) next = current
-  if (current === next) return
-  const request = ++revision
-  current = next
-  videos.forEach(video => { if (video !== next) pause(video) })
-  if (!next) return
-  if (!next.getAttribute('src')) {
-    next.src = `${import.meta.env.BASE_URL}work/jarwiz-launch-v1/${next.dataset.file}`
-  }
-  next.muted = true
-  next.play().then(() => {
-    if (request === revision && current === next) reveal(next, request)
-    else if (current !== next) pause(next)
-  }).catch(() => {
-    if (request !== revision) return
-    failed.add(next)
-    pause(next)
-    current = null
-    reconcile()
+  const enabled = motionEnabled() && !document.hidden && !document.querySelector('.image-dialog[open]')
+  videos.forEach(video => {
+    const state = states.get(video)
+    const wanted = enabled && state.visible && !video.closest('[hidden]') && !failed.has(video)
+    if (!wanted) { pause(video); return }
+    if (state.wanted && (state.pending || !video.paused || state.blocked)) return
+    if (!state.wanted) { state.retries = 0; state.blocked = false }
+    state.wanted = true
+    const epoch = ++state.epoch
+    if (!video.getAttribute('src')) {
+      const source = video.dataset.videoSrc || (video.dataset.file && `${import.meta.env.BASE_URL}work/jarwiz-launch-v1/${video.dataset.file}`)
+      if (source) video.src = source
+    }
+    video.muted = true
+    video.playsInline = true
+    video.preload = 'auto'
+    state.pending = true
+    video.play().then(() => {
+      if (state.epoch !== epoch) return
+      state.pending = false
+      state.retries = 0
+      reveal(video, epoch)
+    }).catch(error => {
+      if (state.epoch !== epoch) return
+      state.pending = false
+      cover(video)
+      // A pause/load during rapid scrolling can interrupt play(). It is not a
+      // permanently broken film: retry while still visible, with a bounded count.
+      if (error.name === 'AbortError' && state.wanted && state.retries++ < 2) {
+        setTimeout(reconcile, 80)
+      } else { state.blocked = true }
+    })
   })
+}
+function measureVisibility() {
+  scrollFrame = 0
+  const top = Math.max(0, header?.getBoundingClientRect().bottom || 0)
+  videos.forEach(video => {
+    const state = states.get(video)
+    const rect = state.stage.getBoundingClientRect()
+    const width = Math.max(0, Math.min(rect.right, innerWidth) - Math.max(rect.left, 0))
+    const height = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, top))
+    const viewableArea = Math.min(rect.width, innerWidth) * Math.min(rect.height, Math.max(0, innerHeight - top))
+    state.visible = viewableArea > 0 && width * height >= viewableArea * minimumVisible
+  })
+  reconcile()
+}
+function scheduleVisibility() {
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(measureVisibility)
 }
 if ('IntersectionObserver' in window) {
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => visible.set(entry.target, entry.intersectionRatio))
-    reconcile()
-  }, { threshold: [0, .16, .25, .4, .6, .8, 1] })
-  videos.forEach(video => observer.observe(video))
+  const visible = new IntersectionObserver(scheduleVisibility, { threshold: [0, minimumVisible, 1] })
+  videos.forEach(video => visible.observe(states.get(video).stage))
 }
 videos.forEach(video => {
-  video.addEventListener('error', () => {
-    failed.add(video)
-    pause(video)
-    if (current === video) { current = null; revision++ }
-    reconcile()
+  video.addEventListener('playing', () => {
+    const state = states.get(video)
+    if (state.wanted) reveal(video, state.epoch)
+    else pause(video)
   })
+  video.addEventListener('waiting', () => { if (video.readyState < 3) cover(video) })
+  video.addEventListener('emptied', () => cover(video))
+  video.addEventListener('pause', () => { if (video.paused) cover(video) })
+  video.addEventListener('error', () => { failed.add(video); pause(video) })
 })
 toggle?.addEventListener('click', () => {
   motionOverride = !motionEnabled()
-  if (motionOverride) failed.clear()
+  if (motionOverride) { failed.clear(); states.forEach(state => { state.blocked = false }) }
   syncMotionLabel()
-  reconcile()
+  measureVisibility()
 })
-reduced.addEventListener('change', () => { syncMotionLabel(); reconcile() })
-document.addEventListener('visibilitychange', reconcile)
-window.addEventListener('pagehide', () => {
-  revision++
-  current = null
-  videos.forEach(pause)
-})
-window.addEventListener('pageshow', reconcile)
+reduced.addEventListener('change', () => { syncMotionLabel(); measureVisibility() })
+document.addEventListener('visibilitychange', measureVisibility)
+window.addEventListener('scroll', scheduleVisibility, { passive: true })
+window.addEventListener('resize', scheduleVisibility, { passive: true })
+window.addEventListener('pagehide', () => videos.forEach(pause))
+window.addEventListener('pageshow', measureVisibility)
 syncMotionLabel()
-
+measureVisibility()
 
 const dialog = document.querySelector('.image-dialog')
 const detailImage = dialog.querySelector('img')

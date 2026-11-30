@@ -1,0 +1,56 @@
+/* Center brief editorial paragraphs between the product visuals. */
+.jarwiz-case {
+  --jarwiz-editorial-font: 'Neue Montreal', Arial, sans-serif;
+  --jarwiz-copy: #ccc;
+  --jarwiz-stage: #202020;
+  --jarwiz-visual-gap: 256px;
+  --jarwiz-end-gap: 144px;
+  --jarwiz-media-inset: 32px;
+  --jarwiz-media-max: 880px;
+  --jarwiz-media-ratio: 16/11;
+}
+html[data-theme="light"] .jarwiz-case { --jarwiz-copy:#333; --jarwiz-stage:#f9f9f9; }
+.jarwiz-case .case-main { font-family:var(--jarwiz-editorial-font); }
+.jarwiz-case .cover.jarwiz-draft-cover { display:flex; flex-direction:column; align-items:center; justify-content:center; min-block-size:clamp(240px,34svh,334px); padding:24px; text-align:center; }
+.jarwiz-case .cover.jarwiz-draft-cover h1 { max-width:none; margin:0 0 8px; font-size:20px; font-weight:500; line-height:1.2; letter-spacing:-.01em; }
+.jarwiz-draft-subtitle { max-width:675px; margin:0; font-size:20px; font-weight:400; line-height:1.5; letter-spacing:normal; color:var(--jarwiz-copy); text-wrap:balance; }
+.jarwiz-draft-hero { width:calc(100% - 2 * var(--jarwiz-media-inset)); max-width:var(--jarwiz-media-max); margin:0 auto; overflow:hidden; border-radius:var(--folio-media-radius,48px); background:var(--jarwiz-stage); }
+.jarwiz-draft-hero img { display:block; width:100%; height:auto; aspect-ratio:var(--jarwiz-media-ratio); }
+.jarwiz-case :is(.jarwiz-moment-copy,.jarwiz-draft-note) { max-width:675px; font-size:20px; font-weight:400; line-height:1.6; letter-spacing:normal; text-align:center; color:var(--jarwiz-copy); }
+.jarwiz-draft-note { width:calc(100% - 64px); margin:var(--jarwiz-visual-gap) auto 0; padding-bottom:var(--jarwiz-end-gap); }
+.jarwiz-vignette { padding:var(--jarwiz-visual-gap) var(--jarwiz-media-inset) 0; }
+.jarwiz-moment-copy { margin:0 auto var(--jarwiz-visual-gap); }
+.jarwiz-blocking-frame { --stage-padding:64px; width:100%; max-width:var(--jarwiz-media-max); margin-inline:auto; padding:var(--stage-padding); overflow:hidden; border:0; border-radius:var(--folio-media-radius,48px); background:var(--jarwiz-stage); }
+.jarwiz-blocking-frame iframe,.jarwiz-blocking-frame video { display:block; width:100%; height:auto; aspect-ratio:16/10; border:0; border-radius:12px; background:#161616; }
+.jarwiz-vignette--product .jarwiz-blocking-frame { --stage-padding:0px; }
+.jarwiz-vignette--product video { border-radius:0; aspect-ratio:var(--jarwiz-media-ratio); }
+.jarwiz-vignette--canvas .jarwiz-blocking-frame { --stage-padding:0px; }
+.jarwiz-vignette--canvas iframe { border-radius:0; }
+.jarwiz-vignette--panel .jarwiz-blocking-frame { --stage-padding:32px; }
+.jarwiz-vignette--app .jarwiz-blocking-frame { --stage-padding:48px; }
+@media(max-width:768px) {
+ .jarwiz-case { --jarwiz-visual-gap:112px; }
+ .jarwiz-case .cover.jarwiz-draft-cover h1 { margin-bottom:6px; font-size:18px; }
+ .jarwiz-draft-subtitle { font-size:14px; }
+ .jarwiz-case :is(.jarwiz-moment-copy,.jarwiz-draft-note) { font-size:15px; line-height:1.5; }
+}
+@media(max-width:600px) {
+ .jarwiz-case { --jarwiz-end-gap:104px; --jarwiz-media-inset:16px; }
+ .jarwiz-case .cover.jarwiz-draft-cover { min-block-size:clamp(208px,30svh,265px); padding:20px; }
+ .jarwiz-moment-copy { padding-inline:16px; }
+ .jarwiz-blocking-frame { --stage-padding:16px; border-radius:var(--folio-media-radius,24px); }
+ .jarwiz-blocking-frame iframe,.jarwiz-blocking-frame video { border-radius:8px; }
+ .jarwiz-vignette--product .jarwiz-blocking-frame { --stage-padding:0px; }
+ .jarwiz-vignette--product video { border-radius:0; aspect-ratio:var(--jarwiz-media-ratio); }
+ .jarwiz-vignette--canvas .jarwiz-blocking-frame { --stage-padding:0px; }
+ .jarwiz-vignette--canvas iframe { border-radius:0; }
+ .jarwiz-vignette--panel .jarwiz-blocking-frame,.jarwiz-vignette--app .jarwiz-blocking-frame { --stage-padding:12px; }
+}
+
+/* Keep the key-moment still in the document while playback is paused, loading
+   or disabled. Only a decoded playing frame can cover it. */
+.jarwiz-video-stage { position:relative; isolation:isolate; aspect-ratio:var(--jarwiz-media-ratio); }
+.jarwiz-video-stage .jarwiz-video-poster { position:absolute; inset:0; z-index:0; display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.jarwiz-video-stage video { position:relative; z-index:1; opacity:0; transition:none; }
+.jarwiz-video-stage.is-playing video { opacity:1; transition:opacity 180ms ease; }
+@media(prefers-reduced-motion:reduce) { .jarwiz-video-stage.is-playing video { transition:none; } }

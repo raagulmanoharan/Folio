@@ -1,0 +1,27 @@
+/* A single outer clip keeps video/poster corners free of layered seams. */
+.jarwiz-case .jarwiz-blocking-frame{background:#dde5eb url('./backdrop.webp') center/cover no-repeat;border:0;box-shadow:none}
+.jarwiz-case .jarwiz-video-stage{background:none;clip-path:inset(0 round var(--folio-media-radius,48px))}
+.jarwiz-case .jarwiz-video-stage video,.jarwiz-case .jarwiz-video-stage .jarwiz-video-poster{border:0;border-radius:0;box-shadow:none;background:transparent}
+.jarwiz-case .jarwiz-blocking-frame:not(.jarwiz-video-stage){--stage-padding:clamp(18px,4vw,56px);aspect-ratio:16/11;display:grid;place-items:center}
+.jarwiz-case .jarwiz-blocking-frame:not(.jarwiz-video-stage) iframe{border-radius:12px}
+@media(max-width:600px){.jarwiz-case .jarwiz-blocking-frame:not(.jarwiz-video-stage) iframe{border-radius:8px}}
+
+/* The board occupies 1040 of the master frame’s 1320 pixels. */
+.jarwiz-case .activity-stage {
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  container-type: inline-size;
+  margin-block: 0;
+  background: #dde5eb url('./backdrop.webp') center / cover no-repeat;
+}
+.jarwiz-case .jarwiz-blocking-frame.activity-stage > .activity-panel {
+  display: block;
+  width: auto;
+  height: 78.787879%;
+  aspect-ratio: 423 / 800;
+  border: 0;
+  border-radius: 1.023cqw;
+  background: #17181b;
+  box-shadow: 0 .91cqw 2.5cqw #171b2226, 0 .114cqw .341cqw #171b221c;
+}
